@@ -1,6 +1,7 @@
-import { Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Request, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -18,9 +19,11 @@ export class AuthController {
     return this.authService.login(user);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('logout')
-  async logout(@Body() body: { userId: number }) {
-    return this.authService.logout(body.userId);
+  async logout(@Request() req: any) {
+    const userId = req.user.userId ?? req.user.id;
+    return this.authService.logout(userId);
   }
 
   @Post('refresh')
