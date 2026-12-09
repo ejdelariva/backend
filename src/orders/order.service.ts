@@ -35,6 +35,38 @@ export class OrdersService {
     return orders;
   }
 
+  async getOrderById(userId: number, orderId: number) {
+    const customer = await this.customersService.getByUserId(userId);
+    if (!customer) {
+      throw new NotFoundException('Customer profile not found');
+    }
+
+    const [orders] = await this.pool().execute<RowDataPacket[]>(
+      `SELECT o.*, p.payment_method, p.payment_status, p.transaction_ref,
+              d.delivery_status, d.tracking_number, d.delivery_address, d.city,
+              d.province, d.postal_code, d.country
+       FROM orders o
+       LEFT JOIN payment p ON p.order_id = o.order_id
+       LEFT JOIN delivery d ON d.order_id = o.order_id
+       WHERE o.customer_id = ? AND o.order_id = ?`,
+      [customer.customer_id, orderId],
+    );
+
+    if (!orders[0]) throw new NotFoundException('Order not found');
+
+    const [items] = await this.pool().execute<RowDataPacket[]>(
+      `SELECT oi.product_id, oi.quantity, oi.unit_price,
+              p.product_name, p.product_code, p.image_url,
+              (oi.quantity * oi.unit_price) AS line_total
+       FROM order_item oi
+       JOIN product p ON p.product_id = oi.product_id
+       WHERE oi.order_id = ?`,
+      [orderId],
+    );
+
+    return { ...orders[0], items };
+  }
+
   async checkout(userId: number, payload: any) {
     const customer = await this.customersService.getByUserId(userId);
     if (!customer) {

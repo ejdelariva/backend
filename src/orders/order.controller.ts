@@ -22,6 +22,12 @@ export class OrdersController {
     return this.ordersService.getOrdersByUserId(userId);
   }
 
+  @Get(':orderId')
+  async myOrder(@Request() req: any, @Param('orderId') orderId: string) {
+    const userId = req.user.userId ?? req.user.id;
+    return this.ordersService.getOrderById(userId, Number(orderId));
+  }
+
   @Post('checkout')
   async checkout(
     @Request() req: any,
